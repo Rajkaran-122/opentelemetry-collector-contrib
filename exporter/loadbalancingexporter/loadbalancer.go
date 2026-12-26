@@ -255,7 +255,11 @@ func (lb *loadBalancer) startExporter(endpoint string) (*wrappedExporter, error)
 
 func (lb *loadBalancer) endpointWithPort(endpoint string) string {
 	if !strings.Contains(endpoint, ":") {
-		endpoint = fmt.Sprintf("%s:%s", endpoint, lb.port)
+		port := lb.port
+		if port == "" {
+			port = defaultPort
+		}
+		endpoint = fmt.Sprintf("%s:%s", endpoint, port)
 	}
 	return endpoint
 }
