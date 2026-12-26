@@ -195,13 +195,20 @@ func Test_createMetricsExporter_flatHTTPDeprecationWarning(t *testing.T) {
 }
 
 func Test_createMetricsExporter_disableResourceToTelemetryConversion(t *testing.T) {
-	defer testutil.SetFeatureGateForTest(t, metadata.ExporterPrometheusremotewriteDisableResourceToTelemetryConversionFeatureGate, true)()
+	require.True(t, metadata.ExporterPrometheusremotewriteDisableResourceToTelemetryConversionFeatureGate.IsEnabled())
 
 	cfg := createDefaultConfig().(*Config)
 	//nolint:staticcheck // test deprecated field
 	cfg.ResourceToTelemetrySettings = resourcetotelemetry.Config{Enabled: true}
 
 	exp, err := createMetricsExporter(t.Context(), exportertest.NewNopSettings(metadata.Type), cfg)
-	assert.NoError(t, err)
-	assert.NotNil(t, exp)
+	require.NoError(t, err)
+	require.NotNil(t, exp)
+	assert.False(t, exp.Capabilities().MutatesData)
+
+	defer testutil.SetFeatureGateForTest(t, metadata.ExporterPrometheusremotewriteDisableResourceToTelemetryConversionFeatureGate, false)()
+	legacyExp, err := createMetricsExporter(t.Context(), exportertest.NewNopSettings(metadata.Type), cfg)
+	require.NoError(t, err)
+	require.NotNil(t, legacyExp)
+	assert.True(t, legacyExp.Capabilities().MutatesData)
 }
